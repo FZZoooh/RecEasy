@@ -18,6 +18,7 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import QWidget
 
+from .i18n import tr
 from .models import Region
 
 
@@ -45,10 +46,10 @@ class MiniToolbar(QWidget):
     SIZE = 184
     CENTER_RADIUS = 43
     OUTER_RADIUS = 88
-    LABELS = ("全屏", "矩形", "自由", "追踪", "停止", "设置")
 
-    def __init__(self) -> None:
+    def __init__(self, language: str = "zh_CN") -> None:
         super().__init__()
+        self.language = language
         self._drag_offset: QPoint | None = None
         self._pressed_sector: int | None = None
         self._hover_sector: int | None = None
@@ -66,6 +67,10 @@ class MiniToolbar(QWidget):
     def showEvent(self, event) -> None:
         super().showEvent(event)
         exclude_from_capture(self)
+
+    def set_language(self, language: str) -> None:
+        self.language = language
+        self.update()
 
     def set_recording(self, active: bool) -> None:
         self._recording = active
@@ -125,7 +130,8 @@ class MiniToolbar(QWidget):
         painter.setPen(Qt.NoPen)
         painter.setBrush(QColor(12, 15, 23, 245))
         painter.drawEllipse(center, self.OUTER_RADIUS + 2, self.OUTER_RADIUS + 2)
-        for index, label in enumerate(self.LABELS):
+        for index, key in enumerate(("fullscreen", "rectangle", "freeform", "tracking", "stop", "settings")):
+            label = tr(self.language, key)
             enabled = self._sector_enabled(index)
             if not enabled:
                 color = QColor("#222633")
@@ -174,7 +180,7 @@ class MiniToolbar(QWidget):
         painter.setPen(QColor("#7E879A"))
         painter.setFont(QFont("Segoe UI", 7))
         painter.drawText(
-            QRectF(center.x() - 34, center.y() + 12, 68, 16), Qt.AlignCenter, "拖动移动"
+            QRectF(center.x() - 34, center.y() + 12, 68, 16), Qt.AlignCenter, tr(self.language, "drag")
         )
 
     def mousePressEvent(self, event: QMouseEvent) -> None:
@@ -237,9 +243,10 @@ class RecordingFrame(QWidget):
     PADDING = 8
     HANDLE_HEIGHT = 24
 
-    def __init__(self, region: Region) -> None:
+    def __init__(self, region: Region, language: str = "zh_CN") -> None:
         super().__init__()
         self.region = replace(region, points=list(region.points) if region.points else None)
+        self.language = language
         self._drag_global: QPoint | None = None
         self._tracking_found = True
         self.setWindowFlags(Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool)
@@ -297,7 +304,7 @@ class RecordingFrame(QWidget):
         painter.setBrush(color)
         painter.drawRoundedRect(self.PADDING, 2, 86, 24, 7, 7)
         painter.setPen(QColor("white"))
-        label = "● 录制中  ⋮⋮" if self._tracking_found else "! 目标丢失  ⋮⋮"
+        label = tr(self.language, "recording" if self._tracking_found else "target_lost")
         painter.drawText(QRect(self.PADDING, 2, 86, 24), Qt.AlignCenter, label)
 
     def set_tracked_position(self, left: int, top: int, found: bool) -> None:

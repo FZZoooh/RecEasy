@@ -24,6 +24,7 @@ from send2trash import send2trash
 from .config import ConfigStore, pynput_hotkey
 from .coordinates import ScreenTransform
 from .dialogs import SaveRecordingDialog
+from .i18n import tr
 from .ipc import HOST, PORT
 from .models import RecorderState, Region
 from .recorder import ScreenRecorder
@@ -49,6 +50,7 @@ class Controller(QObject):
         self.state = RecorderState()
         self.config_store = ConfigStore()
         config = self.config_store.get()
+        self.language = config.language
         self.recorder = ScreenRecorder(
             fps=config.fps,
             record_system_audio=config.record_system_audio,
@@ -67,7 +69,7 @@ class Controller(QObject):
         self.recorder.failed.connect(self._failed)
         self.recorder.tracking_updated.connect(self._tracking_updated)
         self.recorder.warning.connect(
-            lambda message: self.tray.showMessage("RecEasy 音频提示", message)
+            lambda message: self.tray.showMessage(tr(self.language, "audio_notice"), message)
         )
         self.overlay = self.settings_dialog = self.hotkeys = None
         self.recording_frame = None
@@ -78,38 +80,46 @@ class Controller(QObject):
 
     def _setup_tray(self) -> None:
         self.tray, menu = QSystemTrayIcon(self._create_tray_icon(), self), QMenu()
-        for label, mode in (
-            ("开始全屏录制", "fullscreen"),
-            ("开始矩形录屏", "rectangle"),
-            ("开始自由区域录屏", "freeform"),
-            ("开始追踪录屏", "tracking"),
+        self.tray_actions: dict[str, QAction] = {}
+        for key, mode in (
+            ("start_fullscreen", "fullscreen"),
+            ("start_rectangle", "rectangle"),
+            ("start_freeform", "freeform"),
+            ("start_tracking", "tracking"),
         ):
-            action = QAction(label, menu)
+            action = QAction(menu)
             action.triggered.connect(lambda checked=False, value=mode: self.select(value))
             menu.addAction(action)
-        self.stop_action = QAction("停止录制", menu)
+            self.tray_actions[key] = action
+        self.stop_action = QAction(menu)
         self.stop_action.triggered.connect(self.stop)
         self.stop_action.setEnabled(False)
         menu.addAction(self.stop_action)
+        self.tray_actions["stop_recording"] = self.stop_action
         menu.addSeparator()
-        show_toolbar = QAction("显示圆盘", menu)
-        show_toolbar.triggered.connect(lambda: self.set_toolbar_visible(True))
-        menu.addAction(show_toolbar)
-        open_directory = QAction("打开录屏目录", menu)
-        open_directory.triggered.connect(self.open_output_directory)
-        menu.addAction(open_directory)
-        settings = QAction("设置…", menu)
-        settings.triggered.connect(self.show_settings)
-        menu.addAction(settings)
-        quit_action = QAction("退出", menu)
-        quit_action.triggered.connect(self.app.quit)
-        menu.addAction(quit_action)
+        for key, callback in (
+            ("show_radial", lambda: self.set_toolbar_visible(True)),
+            ("open_directory", self.open_output_directory),
+            ("settings_menu", self.show_settings),
+            ("quit", self.app.quit),
+        ):
+            action = QAction(menu)
+            action.triggered.connect(callback)
+            menu.addAction(action)
+            self.tray_actions[key] = action
         self.tray.setContextMenu(menu)
         self.tray.setToolTip("RecEasy")
+        self._apply_language()
         self.tray.show()
 
+    def _apply_language(self) -> None:
+        if hasattr(self, "tray_actions"):
+            for key, action in self.tray_actions.items():
+                action.setText(tr(self.language, key))
+        if hasattr(self, "toolbar"):
+            self.toolbar.set_language(self.language)
     def _setup_toolbar(self) -> None:
-        self.toolbar = MiniToolbar()
+        self.toolbar = MiniToolbar(self.language)
         self.toolbar.fullscreen_requested.connect(self.start_fullscreen)
         self.toolbar.rectangle_requested.connect(lambda: self.select("rectangle"))
         self.toolbar.freeform_requested.connect(lambda: self.select("freeform"))
@@ -149,6 +159,8 @@ class Controller(QObject):
 
     def reload_config(self) -> None:
         config = self.config_store.get()
+        self.language = config.language
+        self._apply_language()
         self.recorder.fps, self.output_dir = config.fps, config.output_dir
         self.recorder.record_system_audio = config.record_system_audio
         self.recorder.record_microphone = config.record_microphone
@@ -169,7 +181,7 @@ class Controller(QObject):
             self.hotkeys.start()
         except Exception as exc:
             self.hotkeys = None
-            self.tray.showMessage("RecEasy 快捷键错误", str(exc))
+            self.tray.showMessage(tr(self.language, "hotkey_error"), str(exc))
 
     def show_settings(self) -> None:
         if self.settings_dialog and self.settings_dialog.isVisible():
@@ -199,7 +211,7 @@ class Controller(QObject):
         if self.recorder.active or self.state.selecting:
             return
         self.state.selecting, self.state.mode = True, mode
-        self.overlay = SelectionOverlay(mode)
+        self.overlay = SelectionOverlay(mode, self.language)
         self.overlay.selected.connect(self._start)
         self.overlay.cancelled.connect(self._cancelled)
         self.overlay.show()
@@ -219,10 +231,10 @@ class Controller(QObject):
             self.state.target_found = True if self.state.tracking else None
             self.stop_action.setEnabled(True)
             self.toolbar.set_recording(True)
-            self.recording_frame = RecordingFrame(region)
+            self.recording_frame = RecordingFrame(region, self.language)
             self.recording_frame.region_moved.connect(self._frame_moved)
             self.recording_frame.show()
-            self.tray.showMessage("RecEasy", "录制已开始，可拖动红色边框移动区域")
+            self.tray.showMessage("RecEasy", tr(self.language, "recording_started"))
         except Exception as exc:
             self._failed(str(exc))
 
@@ -256,19 +268,19 @@ class Controller(QObject):
             self.recording_frame.close()
             self.recording_frame = None
         path = Path(output)
-        dialog = SaveRecordingDialog(path)
+        dialog = SaveRecordingDialog(path, self.language)
         result = dialog.exec()
         if result == SaveRecordingDialog.DISCARD:
             self.discard_last()
-            self.tray.showMessage("RecEasy", "录屏已移入回收站")
+            self.tray.showMessage("RecEasy", tr(self.language, "moved_to_trash"))
             return
         if result == QDialog.Accepted and dialog.filename() != path.stem:
             try:
                 path = self.rename_last(dialog.filename())
             except (OSError, ValueError) as exc:
-                self.tray.showMessage("RecEasy 重命名失败", str(exc))
+                self.tray.showMessage(tr(self.language, "rename_error"), str(exc))
         self.state.output = path
-        self.tray.showMessage("RecEasy", f"已保存：{path}")
+        self.tray.showMessage("RecEasy", tr(self.language, "saved", path=path))
 
     def discard_last(self) -> str:
         if self.state.recording:
@@ -306,7 +318,7 @@ class Controller(QObject):
         if self.recording_frame:
             self.recording_frame.close()
             self.recording_frame = None
-        self.tray.showMessage("RecEasy 错误", error)
+        self.tray.showMessage(tr(self.language, "app_error"), error)
 
 
 class Handler(socketserver.StreamRequestHandler):

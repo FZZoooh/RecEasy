@@ -90,6 +90,7 @@ def get_recorder_settings() -> dict:
 
 @mcp.tool()
 def update_recorder_settings(
+    language: str | None = None,
     rectangle_hotkey: str | None = None,
     freeform_hotkey: str | None = None,
     stop_hotkey: str | None = None,
@@ -102,6 +103,7 @@ def update_recorder_settings(
     values = {
         key: value
         for key, value in {
+            "language": language,
             "rectangle_hotkey": rectangle_hotkey,
             "freeform_hotkey": freeform_hotkey,
             "stop_hotkey": stop_hotkey,

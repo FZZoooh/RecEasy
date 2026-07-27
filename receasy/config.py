@@ -11,6 +11,7 @@ from platformdirs import user_config_dir, user_data_dir
 
 @dataclass(slots=True)
 class AppConfig:
+    language: str = "zh_CN"
     rectangle_hotkey: str = "Ctrl+Shift+1"
     freeform_hotkey: str = "Ctrl+Shift+2"
     stop_hotkey: str = "Ctrl+Shift+0"
@@ -41,6 +42,8 @@ class ConfigStore:
         current = self.get().as_dict()
         current.update(values)
         current["fps"] = int(current["fps"])
+        if current["language"] not in ("zh_CN", "en"):
+            raise ValueError("language must be zh_CN or en")
         if current["fps"] not in (15, 24, 30, 60):
             raise ValueError("fps must be one of 15, 24, 30, 60")
         for key in ("rectangle_hotkey", "freeform_hotkey", "stop_hotkey"):

@@ -13,14 +13,35 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
+_TEXT = {
+    "zh_CN": {
+        "complete": "录制完成",
+        "hint": "视频已安全保存到\n{folder}",
+        "discard": "删除录屏",
+        "keep": "保留默认名称",
+        "save": "保存名称",
+        "question": "确定不保存这次录屏吗？文件会移入回收站。",
+    },
+    "en": {
+        "complete": "Recording complete",
+        "hint": "Your video is safely saved in\n{folder}",
+        "discard": "Discard recording",
+        "keep": "Keep default name",
+        "save": "Save name",
+        "question": "Discard this recording? It will be moved to the Recycle Bin.",
+    },
+}
+
 
 class SaveRecordingDialog(QDialog):
     DISCARD = 2
 
-    def __init__(self, output: Path) -> None:
+    def __init__(self, output: Path, language: str = "zh_CN") -> None:
         super().__init__()
-        self.setWindowTitle("录制完成")
-        self.setFixedWidth(420)
+        labels = _TEXT.get(language, _TEXT["zh_CN"])
+        self.labels = labels
+        self.setWindowTitle(labels["complete"])
+        self.setFixedWidth(440)
         self.setWindowFlags(self.windowFlags() & ~Qt.WindowContextHelpButtonHint)
         self.setStyleSheet("""
             QDialog { background: #F7F8FC; }
@@ -37,14 +58,14 @@ class SaveRecordingDialog(QDialog):
             QPushButton#save:hover { background: #1D4ED8; }
             QPushButton#discard:hover { background: #FDE8EC; }
         """)
-        title = QLabel("录制完成")
+        title = QLabel(labels["complete"])
         title.setObjectName("title")
-        hint = QLabel(f"视频已安全保存到\n{output.parent}")
+        hint = QLabel(labels["hint"].format(folder=output.parent))
         hint.setObjectName("hint")
         self.name = QLineEdit(output.stem)
         self.name.selectAll()
-        discard = QPushButton("删除录屏")
-        cancel, save = QPushButton("保留默认名称"), QPushButton("保存名称")
+        discard = QPushButton(labels["discard"])
+        cancel, save = QPushButton(labels["keep"]), QPushButton(labels["save"])
         discard.setObjectName("discard")
         save.setObjectName("save")
         discard.clicked.connect(self._confirm_discard)
@@ -67,8 +88,8 @@ class SaveRecordingDialog(QDialog):
     def _confirm_discard(self) -> None:
         answer = QMessageBox.question(
             self,
-            "删除录屏",
-            "确定不保存这次录屏吗？文件会移入回收站。",
+            self.labels["discard"],
+            self.labels["question"],
             QMessageBox.Yes | QMessageBox.No,
             QMessageBox.No,
         )

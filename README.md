@@ -7,8 +7,9 @@
 RecEasy is a lightweight, tray-based screen recorder designed for both people and AI agents. A user can start a recording with a global hotkey or the tray menu, while an agent can control the exact same workflow through CLI commands, MCP tools, or the included Skill.
 
 <p align="center">
-  <img src="docs/assets/receasy-demo.gif" alt="RecEasy recording workflow demo" width="760">
+  <img src="docs/assets/receasy-demo-v2.gif" alt="RecEasy recording workflow demo" width="760">
 </p>
+<p align="center"><sub>Demo shown in English; switch instantly to Simplified Chinese in Settings.</sub></p>
 
 ## Highlights
 
@@ -18,7 +19,7 @@ RecEasy is a lightweight, tray-based screen recorder designed for both people an
 - Draggable radial desktop controller plus a system tray menu
 - Visible, draggable recording boundaries excluded from the captured video
 - Automatic logical-to-physical DPI conversion for correctly aligned capture
-- Configurable global hotkeys, output directory, and 15–60 FPS
+- Switchable Simplified Chinese / English interface, configurable global hotkeys, output directory, and 15–60 FPS
 - Safe post-recording rename, folder access, or discard to the Recycle Bin
 - Background FFmpeg encoding without a console window
 - JSON CLI, MCP server, and reusable Agent Skill
@@ -94,11 +95,13 @@ RecEasy will continue running in the system tray.
 
 Open **RecEasy tray icon → Settings** to configure:
 
+- Interface language: Simplified Chinese or English
 - Rectangle capture hotkey
 - Freeform capture hotkey
 - Stop hotkey
 - Recording output directory
 - Frame rate: 15, 24, 30, or 60 FPS
+- System audio and microphone capture
 
 The default Windows locations are:
 
@@ -141,6 +144,7 @@ receasy-cli set-setting freeform_hotkey "Ctrl+Alt+F"
 receasy-cli set-setting stop_hotkey "Ctrl+Alt+S"
 receasy-cli set-setting output_dir "D:\Recordings"
 receasy-cli set-setting fps 60
+receasy-cli set-setting language en
 receasy-cli set-setting record_system_audio true
 receasy-cli set-setting record_microphone true
 ```

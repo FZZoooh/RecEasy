@@ -7,8 +7,9 @@
 RecEasy 是一个轻量的 Windows 托盘录屏工具，同时面向普通用户和 AI 智能体。用户可以通过全局快捷键或托盘菜单录屏，智能体则可以通过 CLI、MCP 和项目附带的 Skill 操作同一套能力。
 
 <p align="center">
-  <img src="docs/assets/receasy-demo.gif" alt="RecEasy recording workflow demo" width="760">
+  <img src="docs/assets/receasy-demo-v2.gif" alt="RecEasy recording workflow demo" width="760">
 </p>
+<p align="center"><sub>演示使用英文界面；可在设置中即时切换为简体中文。</sub></p>
 
 ## 主要特性
 
@@ -18,7 +19,7 @@ RecEasy 是一个轻量的 Windows 托盘录屏工具，同时面向普通用户
 - 可拖动的六分区圆形控制盘，并保留完整托盘菜单
 - 录制边框持续可见且可以拖动，同时从最终视频中排除
 - 自动将界面逻辑坐标转换为物理像素，适配 Windows DPI 缩放
-- 可配置全局快捷键、保存目录和 15–60 FPS
+- 可切换简体中文 / English 界面，并可配置全局快捷键、保存目录和 15–60 FPS
 - 录制后可以重命名、打开目录或安全移入回收站
 - FFmpeg 完全在后台编码，不弹出命令窗口
 - 提供 JSON CLI、MCP Server 和可复用智能体 Skill
@@ -94,11 +95,13 @@ uv run receasy
 
 通过 **RecEasy 托盘图标 → 设置** 可以修改：
 
+- 界面语言：简体中文或 English
 - 矩形录屏快捷键
 - 自由区域录屏快捷键
 - 停止录制快捷键
 - 录屏文件保存目录
 - 15、24、30 或 60 FPS
+- 系统声音与麦克风录制
 
 Windows 默认目录：
 
@@ -141,6 +144,7 @@ receasy-cli set-setting freeform_hotkey "Ctrl+Alt+F"
 receasy-cli set-setting stop_hotkey "Ctrl+Alt+S"
 receasy-cli set-setting output_dir "D:\Recordings"
 receasy-cli set-setting fps 60
+receasy-cli set-setting language en
 receasy-cli set-setting record_system_audio true
 receasy-cli set-setting record_microphone true
 ```

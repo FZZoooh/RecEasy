@@ -27,6 +27,7 @@ def main() -> None:
     setting.add_argument(
         "key",
         choices=(
+            "language",
             "rectangle_hotkey",
             "freeform_hotkey",
             "stop_hotkey",

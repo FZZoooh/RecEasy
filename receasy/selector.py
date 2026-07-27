@@ -4,6 +4,7 @@ from PySide6.QtCore import QPoint, QRect, Qt, Signal
 from PySide6.QtGui import QColor, QGuiApplication, QMouseEvent, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import QWidget
 
+from .i18n import tr
 from .models import Region, SelectionMode
 
 
@@ -11,9 +12,10 @@ class SelectionOverlay(QWidget):
     selected = Signal(object)
     cancelled = Signal()
 
-    def __init__(self, mode: SelectionMode) -> None:
+    def __init__(self, mode: SelectionMode, language: str = "zh_CN") -> None:
         super().__init__()
         self.mode = mode
+        self.language = language
         self.origin: QPoint | None = None
         self.current: QPoint | None = None
         self.points: list[QPoint] = []
@@ -70,7 +72,7 @@ class SelectionOverlay(QWidget):
         painter.fillRect(self.rect(), QColor(0, 0, 0, 90))
         painter.setPen(QColor("white"))
         painter.drawText(
-            QRect(0, 24, self.width(), 42), Qt.AlignHCenter, "拖动选择录制区域  ·  Esc 取消"
+            QRect(0, 24, self.width(), 42), Qt.AlignHCenter, tr(self.language, "select_hint")
         )
         painter.setPen(QPen(QColor("#42a5f5"), 2))
         painter.setBrush(QColor(66, 165, 245, 45))
