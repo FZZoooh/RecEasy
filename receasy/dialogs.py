@@ -41,7 +41,7 @@ class SaveRecordingDialog(QDialog):
         labels = _TEXT.get(language, _TEXT["zh_CN"])
         self.labels = labels
         self.setWindowTitle(labels["complete"])
-        self.setFixedWidth(440)
+        self.setFixedWidth(560)
         self.setWindowFlags(self.windowFlags() & ~Qt.WindowContextHelpButtonHint)
         self.setStyleSheet("""
             QDialog { background: #F7F8FC; }
@@ -66,6 +66,9 @@ class SaveRecordingDialog(QDialog):
         self.name.selectAll()
         discard = QPushButton(labels["discard"])
         cancel, save = QPushButton(labels["keep"]), QPushButton(labels["save"])
+        discard.setMinimumWidth(150)
+        cancel.setMinimumWidth(180)
+        save.setMinimumWidth(110)
         discard.setObjectName("discard")
         save.setObjectName("save")
         discard.clicked.connect(self._confirm_discard)

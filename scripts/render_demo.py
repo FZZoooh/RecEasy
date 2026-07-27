@@ -11,15 +11,23 @@ from PySide6.QtWidgets import QApplication
 
 ROOT = Path(__file__).resolve().parents[1]
 FRAMES = ROOT / "docs" / "assets" / ".demo_frames"
-OUTPUT = ROOT / "docs" / "assets" / "receasy-demo-v2.gif"
+OUTPUT = ROOT / "docs" / "assets" / "receasy-demo-v3.gif"
 FONT_FAMILY = "Segoe UI"
 WIDTH, HEIGHT, FPS, COUNT = 960, 540, 12, 108
 
 
-def text(painter: QPainter, value: str, rect: QRectF, size: int, color: str, bold=False):
+def text(
+    painter: QPainter,
+    value: str,
+    rect: QRectF,
+    size: int,
+    color: str,
+    bold=False,
+    align=Qt.AlignCenter,
+):
     painter.setPen(QColor(color))
     painter.setFont(QFont(FONT_FAMILY, size, QFont.Bold if bold else QFont.Normal))
-    painter.drawText(rect, Qt.AlignCenter, value)
+    painter.drawText(rect, align, value)
 
 
 def rounded(painter: QPainter, rect: QRectF, color: str, radius=12, border=None):
@@ -29,7 +37,7 @@ def rounded(painter: QPainter, rect: QRectF, color: str, radius=12, border=None)
 
 
 def radial(painter: QPainter, cx: float, cy: float, recording: bool, hover=2, seconds=0):
-    labels = ("FULL", "RECT", "FREE", "TRACK", "STOP", "SET")
+    labels = ("Full", "Rect", "Free", "Track", "Stop", "Set")
     outer, inner = 86, 42
     painter.setPen(QPen(QColor("#151A26"), 3))
     painter.setBrush(QColor("#0C0F17"))
@@ -66,7 +74,7 @@ def radial(painter: QPainter, cx: float, cy: float, recording: bool, hover=2, se
     painter.setBrush(QColor("#171B27"))
     painter.setPen(QPen(QColor("#4D5568"), 1))
     painter.drawEllipse(QPointF(cx, cy), inner, inner)
-    title = f"REC {seconds:02d}s" if recording else "RecEasy"
+    title = f"● 00:{seconds:02d}" if recording else "RecEasy"
     text(
         painter,
         title,
@@ -75,7 +83,7 @@ def radial(painter: QPainter, cx: float, cy: float, recording: bool, hover=2, se
         "#FF6578" if recording else "#F4F6FA",
         True,
     )
-    text(painter, "DRAG", QRectF(cx - 30, cy + 8, 60, 15), 6, "#7E879A")
+    text(painter, "Drag to move", QRectF(cx - 38, cy + 8, 76, 15), 6, "#7E879A")
     painter.setBrush(QColor("#3A4050"))
     painter.setPen(Qt.NoPen)
     painter.drawEllipse(QPointF(cx + 68, cy - 68), 12, 12)
@@ -213,14 +221,20 @@ def render(index: int) -> QImage:
             text(painter, "REC - FOLLOW", QRectF(px - 39, py - 64, 90, 19), 7, "#FFFFFF", True)
             text(painter, "The capture follows", QRectF(650, 112, 270, 45), 17, "#F5F7FB", True)
     else:
-        radial(painter, 790, 405, False, hover=None)
-        rounded(painter, QRectF(232, 185, 430, 190), "#F7F8FC", 18)
-        text(painter, "Recording complete", QRectF(260, 205, 370, 42), 19, "#171923", True)
-        text(painter, "Rename, open folder, or discard safely", QRectF(260, 252, 370, 32), 12, "#697084")
-        rounded(painter, QRectF(287, 307, 150, 42), "#E7EAF1", 9)
-        text(painter, "KEEP", QRectF(287, 307, 150, 42), 11, "#313647", True)
-        rounded(painter, QRectF(454, 307, 150, 42), "#2563EB", 9)
-        text(painter, "SAVE", QRectF(454, 307, 150, 42), 11, "#FFFFFF", True)
+        rounded(painter, QRectF(145, 112, 670, 342), "#F7F8FC", 14, "#AEB4C1")
+        rounded(painter, QRectF(145, 112, 670, 42), "#EFF2F7", 14)
+        rounded(painter, QRectF(145, 140, 670, 14), "#EFF2F7", 0)
+        rounded(painter, QRectF(162, 124, 18, 18), "#E6F0EA", 2, "#8CA296")
+        text(painter, "Recording complete", QRectF(188, 117, 280, 32), 10, "#171923", align=Qt.AlignLeft | Qt.AlignVCenter)
+        text(painter, "Recording complete", QRectF(183, 172, 560, 42), 22, "#171923", True, Qt.AlignLeft | Qt.AlignVCenter)
+        text(painter, "Your video is safely saved in\nC:\\Users\\You\\AppData\\Local\\RecEasy\\recordings", QRectF(183, 218, 590, 52), 12, "#697084", align=Qt.AlignLeft | Qt.AlignVCenter)
+        rounded(painter, QRectF(183, 279, 590, 56), "#FFFFFF", 10, "#2563EB")
+        text(painter, "RecEasy-20260727-183742", QRectF(201, 279, 550, 56), 14, "#171923", align=Qt.AlignLeft | Qt.AlignVCenter)
+        text(painter, "Discard recording", QRectF(183, 362, 156, 48), 11, "#C9364D", True)
+        rounded(painter, QRectF(397, 362, 188, 48), "#E8EAF1", 9)
+        text(painter, "Keep default name", QRectF(397, 362, 188, 48), 11, "#313647", True)
+        rounded(painter, QRectF(603, 362, 170, 48), "#2563EB", 9)
+        text(painter, "Save name", QRectF(603, 362, 170, 48), 11, "#FFFFFF", True)
     painter.end()
     return image
 

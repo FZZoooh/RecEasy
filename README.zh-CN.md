@@ -7,7 +7,7 @@
 RecEasy 是一个轻量的 Windows 托盘录屏工具，同时面向普通用户和 AI 智能体。用户可以通过全局快捷键或托盘菜单录屏，智能体则可以通过 CLI、MCP 和项目附带的 Skill 操作同一套能力。
 
 <p align="center">
-  <img src="docs/assets/receasy-demo-v2.gif" alt="RecEasy recording workflow demo" width="760">
+  <img src="docs/assets/receasy-demo-v3.gif" alt="RecEasy recording workflow demo" width="760">
 </p>
 <p align="center"><sub>演示使用英文界面；可在设置中即时切换为简体中文。</sub></p>
 

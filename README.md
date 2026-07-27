@@ -7,7 +7,7 @@
 RecEasy is a lightweight, tray-based screen recorder designed for both people and AI agents. A user can start a recording with a global hotkey or the tray menu, while an agent can control the exact same workflow through CLI commands, MCP tools, or the included Skill.
 
 <p align="center">
-  <img src="docs/assets/receasy-demo-v2.gif" alt="RecEasy recording workflow demo" width="760">
+  <img src="docs/assets/receasy-demo-v3.gif" alt="RecEasy recording workflow demo" width="760">
 </p>
 <p align="center"><sub>Demo shown in English; switch instantly to Simplified Chinese in Settings.</sub></p>
 
