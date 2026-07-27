@@ -66,7 +66,7 @@ RecEasy 常驻系统托盘，并提供可以拖动的六分区圆形控制盘：
 克隆项目并以可编辑模式安装：
 
 ```powershell
-git clone <你的仓库地址>
+git clone https://github.com/XiuxianCoder/RecEasy.git
 cd RecEasy
 uv sync --extra mcp --extra dev
 ```

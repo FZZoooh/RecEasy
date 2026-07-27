@@ -66,7 +66,7 @@ Default hotkeys:
 Clone the project and install it in editable mode:
 
 ```powershell
-git clone <your-repository-url>
+git clone https://github.com/XiuxianCoder/RecEasy.git
 cd RecEasy
 uv sync --extra mcp --extra dev
 ```
