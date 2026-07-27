@@ -25,7 +25,7 @@ RecEasy runs in the system tray and exposes a draggable six-segment radial contr
 ### Radial controller
 
 <p align="center">
-  <img src="docs/assets/radial-controller.png" alt="RecEasy six-segment radial recording controller" width="320">
+  <img src="docs/assets/radial-controller.svg" alt="RecEasy six-segment radial recording controller" width="320">
 </p>
 
 | Segment | Action |

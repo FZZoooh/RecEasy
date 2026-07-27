@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="420" viewBox="0 0 368 368" role="img" aria-labelledby="title desc">
+  <title id="title">RecEasy 六分区圆形录屏控制盘</title>
+  <desc id="desc">包含全屏、矩形、自由、追踪、停止和设置六个功能分区</desc>
+  <defs>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="7" stdDeviation="8" flood-color="#090b11" flood-opacity="0.35"/>
+    </filter>
+    <style>
+      .label { fill: #f5f7fb; font: 600 17px "Microsoft YaHei UI", "Noto Sans CJK SC", "Segoe UI", sans-serif; text-anchor: middle; dominant-baseline: middle; }
+      .line { stroke: #3a4050; stroke-width: 2; }
+    </style>
+  </defs>
+  <g filter="url(#shadow)">
+    <circle cx="184" cy="184" r="176" fill="#0c0f17" stroke="#151a26" stroke-width="4"/>
+    <circle cx="184" cy="184" r="170" fill="#252a38" stroke="#4d5568" stroke-width="2"/>
+    <g class="line">
+      <line x1="141" y1="109.5" x2="99" y2="36.8"/>
+      <line x1="227" y1="109.5" x2="269" y2="36.8"/>
+      <line x1="270" y1="184" x2="354" y2="184"/>
+      <line x1="227" y1="258.5" x2="269" y2="331.2"/>
+      <line x1="141" y1="258.5" x2="99" y2="331.2"/>
+      <line x1="98" y1="184" x2="14" y2="184"/>
+    </g>
+    <circle cx="184" cy="184" r="86" fill="#171b27" stroke="#4d5568" stroke-width="2"/>
+    <text class="label" x="184" y="53">全屏</text>
+    <text class="label" x="297" y="119">矩形</text>
+    <text class="label" x="297" y="249">自由</text>
+    <text class="label" x="184" y="315">追踪</text>
+    <text class="label" x="71" y="249" fill="#ff7082">停止</text>
+    <text class="label" x="71" y="119">设置</text>
+    <text x="184" y="174" fill="#f4f6fa" font-family="Segoe UI, sans-serif" font-size="20" font-weight="700" text-anchor="middle">RecEasy</text>
+    <text x="184" y="203" fill="#7e879a" font-family="Microsoft YaHei UI, Noto Sans CJK SC, sans-serif" font-size="13" text-anchor="middle">拖动移动</text>
+    <circle cx="320" cy="48" r="25" fill="#383e4d" stroke="#596174" stroke-width="2"/>
+    <path d="M310 38 L330 58 M330 38 L310 58" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>
+  </g>
+</svg>

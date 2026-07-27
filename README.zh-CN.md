@@ -25,7 +25,7 @@ RecEasy 常驻系统托盘，并提供可以拖动的六分区圆形控制盘：
 ### 圆形控制盘
 
 <p align="center">
-  <img src="docs/assets/radial-controller.png" alt="RecEasy 六分区圆形录屏控制盘" width="320">
+  <img src="docs/assets/radial-controller.svg" alt="RecEasy 六分区圆形录屏控制盘" width="320">
 </p>
 
 | 分区 | 功能 |
