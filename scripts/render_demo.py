@@ -6,18 +6,19 @@ import subprocess
 from pathlib import Path
 
 from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPainterPath, QPen
+from PySide6.QtGui import QColor, QFont, QFontDatabase, QImage, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import QApplication
 
 ROOT = Path(__file__).resolve().parents[1]
 FRAMES = ROOT / "docs" / "assets" / ".demo_frames"
-OUTPUT = ROOT / "docs" / "assets" / "receasy-demo.gif"
-WIDTH, HEIGHT, FPS, COUNT = 960, 540, 12, 60
+OUTPUT = ROOT / "docs" / "assets" / "receasy-demo-v2.gif"
+FONT_FAMILY = "Segoe UI"
+WIDTH, HEIGHT, FPS, COUNT = 960, 540, 12, 108
 
 
 def text(painter: QPainter, value: str, rect: QRectF, size: int, color: str, bold=False):
     painter.setPen(QColor(color))
-    painter.setFont(QFont("Arial", size, QFont.Bold if bold else QFont.Normal))
+    painter.setFont(QFont(FONT_FAMILY, size, QFont.Bold if bold else QFont.Normal))
     painter.drawText(rect, Qt.AlignCenter, value)
 
 
@@ -139,44 +140,83 @@ def render(index: int) -> QImage:
     for row, width in enumerate((420, 470, 350, 440)):
         rounded(painter, QRectF(105, 228 + row * 45, width, 18), "#313849", 8)
     t = index / FPS
-    if t < 1.0:
-        px, py = 455, 382
-        radial(painter, 790, 405, False, hover=3)
-        pet(painter, px, py, t)
-        text(painter, "1. Choose TRACK", QRectF(665, 112, 240, 45), 17, "#F5F7FB", True)
-    elif t < 2.0:
-        progress = t - 1.0
-        px, py = 455, 382
-        radial(painter, 790, 405, False, hover=None)
-        pet(painter, px, py, t)
-        size = 20 + progress * 82
-        painter.setPen(QPen(QColor("#42A5F5"), 3, Qt.DashLine))
-        painter.setBrush(QColor(66, 165, 245, 35))
-        painter.drawRect(QRectF(px - size / 2, py - size / 2, size, size * 0.78))
-        text(painter, "2. Draw around the subject", QRectF(650, 112, 270, 45), 17, "#F5F7FB", True)
-    elif t < 4.2:
-        progress = (t - 2.0) / 2.2
-        px = 420 - progress * 245
-        py = 382 - math.sin(progress * math.pi) * 120
-        radial(painter, 790, 405, True, hover=None, seconds=int(t - 2))
-        pet(painter, px, py, t)
-        painter.setPen(QPen(QColor("#FF4D67"), 3))
-        painter.setBrush(Qt.NoBrush)
-        painter.drawRoundedRect(QRectF(px - 42, py - 42, 84, 78), 7, 7)
-        rounded(painter, QRectF(px - 42, py - 66, 96, 24), "#FF4D67", 6)
-        text(painter, "REC - FOLLOW", QRectF(px - 39, py - 64, 90, 19), 7, "#FFFFFF", True)
-        text(painter, "3. The capture follows", QRectF(650, 112, 270, 45), 17, "#F5F7FB", True)
+    if t < 0.8:
+        radial(painter, 790, 405, False, hover=1)
+        pet(painter, 455, 382, t)
+        text(painter, "RECT  FREE  TRACK", QRectF(650, 112, 270, 45), 16, "#F5F7FB", True)
+    elif t < 2.4:
+        phase = (t - 0.8) / 1.6
+        radial(painter, 790, 405, phase > 0.55, hover=1 if phase <= 0.55 else None)
+        pet(painter, 455, 382, t)
+        progress = min(1.0, phase / 0.55)
+        rect = QRectF(335, 286, 245 * progress, 130 * progress)
+        painter.setPen(QPen(QColor("#42A5F5" if phase <= 0.55 else "#FF4D67"), 3))
+        painter.setBrush(QColor(66, 165, 245, 28) if phase <= 0.55 else Qt.NoBrush)
+        painter.drawRoundedRect(rect, 7, 7)
+        text(
+            painter,
+            "1. Rectangle selection" if phase <= 0.55 else "RECT  -  REC",
+            QRectF(650, 112, 270, 45),
+            17,
+            "#F5F7FB",
+            True,
+        )
+    elif t < 4.5:
+        phase = (t - 2.4) / 2.1
+        radial(painter, 790, 405, phase > 0.52, hover=2 if phase <= 0.52 else None)
+        pet(painter, 455, 382, t)
+        points = [(350, 322), (407, 276), (495, 290), (556, 349), (520, 421), (425, 432), (350, 382)]
+        count = max(2, min(len(points), int(2 + phase / 0.52 * (len(points) - 1))))
+        path = QPainterPath(QPointF(*points[0]))
+        for point in points[1:count]:
+            path.lineTo(QPointF(*point))
+        if phase > 0.52:
+            path.closeSubpath()
+        painter.setPen(QPen(QColor("#9C6DFF" if phase <= 0.52 else "#FF4D67"), 3))
+        painter.setBrush(QColor(156, 109, 255, 38) if phase > 0.52 else Qt.NoBrush)
+        painter.drawPath(path)
+        text(
+            painter,
+            "2. Draw a freeform area" if phase <= 0.52 else "FREE  -  REC",
+            QRectF(650, 112, 270, 45),
+            17,
+            "#F5F7FB",
+            True,
+        )
+    elif t < 7.8:
+        phase = (t - 4.5) / 3.3
+        if phase < 0.22:
+            px, py = 455, 382
+            radial(painter, 790, 405, False, hover=3)
+            pet(painter, px, py, t)
+            text(painter, "3. Choose TRACK", QRectF(650, 112, 270, 45), 17, "#F5F7FB", True)
+        elif phase < 0.42:
+            px, py = 455, 382
+            radial(painter, 790, 405, False, hover=None)
+            pet(painter, px, py, t)
+            grow = (phase - 0.22) / 0.20
+            size = 22 + grow * 70
+            painter.setPen(QPen(QColor("#42A5F5"), 3, Qt.DashLine))
+            painter.setBrush(QColor(66, 165, 245, 30))
+            painter.drawRect(QRectF(px - size / 2, py - size / 2, size, size * 0.78))
+            text(painter, "Select the subject", QRectF(650, 112, 270, 45), 17, "#F5F7FB", True)
+        else:
+            move = (phase - 0.42) / 0.58
+            px = 455 - move * 280
+            py = 382 - math.sin(move * math.pi) * 125
+            radial(painter, 790, 405, True, hover=None, seconds=int(t - 4.5))
+            pet(painter, px, py, t)
+            painter.setPen(QPen(QColor("#FF4D67"), 3))
+            painter.setBrush(Qt.NoBrush)
+            painter.drawRoundedRect(QRectF(px - 42, py - 42, 84, 78), 7, 7)
+            rounded(painter, QRectF(px - 42, py - 66, 96, 24), "#FF4D67", 6)
+            text(painter, "REC - FOLLOW", QRectF(px - 39, py - 64, 90, 19), 7, "#FFFFFF", True)
+            text(painter, "The capture follows", QRectF(650, 112, 270, 45), 17, "#F5F7FB", True)
     else:
         radial(painter, 790, 405, False, hover=None)
         rounded(painter, QRectF(232, 185, 430, 190), "#F7F8FC", 18)
         text(painter, "Recording complete", QRectF(260, 205, 370, 42), 19, "#171923", True)
-        text(
-            painter,
-            "Rename, open folder, or discard safely",
-            QRectF(260, 252, 370, 32),
-            12,
-            "#697084",
-        )
+        text(painter, "Rename, open folder, or discard safely", QRectF(260, 252, 370, 32), 12, "#697084")
         rounded(painter, QRectF(287, 307, 150, 42), "#E7EAF1", 9)
         text(painter, "KEEP", QRectF(287, 307, 150, 42), 11, "#313647", True)
         rounded(painter, QRectF(454, 307, 150, 42), "#2563EB", 9)
@@ -187,6 +227,13 @@ def render(index: int) -> QImage:
 
 def main() -> None:
     app = QApplication([])
+    font_path = Path(r"C:\Windows\Fonts\segoeui.ttf")
+    if font_path.exists():
+        font_id = QFontDatabase.addApplicationFont(str(font_path))
+        families = QFontDatabase.applicationFontFamilies(font_id)
+        if families:
+            global FONT_FAMILY
+            FONT_FAMILY = families[0]
     FRAMES.mkdir(parents=True, exist_ok=True)
     for index in range(COUNT):
         render(index).save(str(FRAMES / f"frame-{index:03d}.png"))
