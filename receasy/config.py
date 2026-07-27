@@ -16,6 +16,8 @@ class AppConfig:
     stop_hotkey: str = "Ctrl+Shift+0"
     output_dir: str = str(Path(user_data_dir("RecEasy", appauthor=False)) / "recordings")
     fps: int = 30
+    record_system_audio: bool = True
+    record_microphone: bool = False
 
     def as_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -44,6 +46,9 @@ class ConfigStore:
         for key in ("rectangle_hotkey", "freeform_hotkey", "stop_hotkey"):
             if not str(current[key]).strip():
                 raise ValueError(f"{key} cannot be empty")
+        for key in ("record_system_audio", "record_microphone"):
+            if not isinstance(current[key], bool):
+                raise TypeError(f"{key} must be true or false")
         updated = AppConfig(**current)
         with self._lock:
             self.path.parent.mkdir(parents=True, exist_ok=True)

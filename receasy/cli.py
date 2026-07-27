@@ -25,7 +25,16 @@ def main() -> None:
     rename.add_argument("name")
     setting = sub.add_parser("set-setting")
     setting.add_argument(
-        "key", choices=("rectangle_hotkey", "freeform_hotkey", "stop_hotkey", "output_dir", "fps")
+        "key",
+        choices=(
+            "rectangle_hotkey",
+            "freeform_hotkey",
+            "stop_hotkey",
+            "output_dir",
+            "fps",
+            "record_system_audio",
+            "record_microphone",
+        ),
     )
     setting.add_argument("value")
     args = parser.parse_args()
@@ -38,7 +47,13 @@ def main() -> None:
         params = {"mode": args.mode}
     elif args.command == "set-setting":
         command = "set_settings"
-        params = {"settings": {args.key: int(args.value) if args.key == "fps" else args.value}}
+        if args.key == "fps":
+            value = int(args.value)
+        elif args.key in ("record_system_audio", "record_microphone"):
+            value = args.value.lower() in ("1", "true", "yes", "on")
+        else:
+            value = args.value
+        params = {"settings": {args.key: value}}
     elif args.command == "rename-last":
         command, params = "rename_last_recording", {"name": args.name}
     print(json.dumps(request(command, **params), ensure_ascii=False, indent=2))

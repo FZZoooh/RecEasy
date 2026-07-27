@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from PySide6.QtCore import Signal
 from PySide6.QtWidgets import (
+    QCheckBox,
     QComboBox,
     QDialog,
     QFileDialog,
@@ -47,12 +48,18 @@ class SettingsDialog(QDialog):
         self.fps = QComboBox()
         self.fps.addItems(["15", "24", "30", "60"])
         self.fps.setCurrentText(str(config.fps))
+        self.system_audio = QCheckBox("录制系统声音")
+        self.system_audio.setChecked(config.record_system_audio)
+        self.microphone = QCheckBox("录制麦克风")
+        self.microphone.setChecked(config.record_microphone)
         form = QFormLayout()
         form.addRow("矩形录屏快捷键", self.rectangle)
         form.addRow("自由区域快捷键", self.freeform)
         form.addRow("停止录制快捷键", self.stop)
         form.addRow("保存目录", output_row)
         form.addRow("帧率", self.fps)
+        form.addRow("音频", self.system_audio)
+        form.addRow("", self.microphone)
         save, cancel = QPushButton("保存"), QPushButton("取消")
         save.clicked.connect(self._save)
         cancel.clicked.connect(self.reject)
@@ -78,6 +85,8 @@ class SettingsDialog(QDialog):
                     "stop_hotkey": self.stop.text().strip(),
                     "output_dir": self.output.text().strip(),
                     "fps": int(self.fps.currentText()),
+                    "record_system_audio": self.system_audio.isChecked(),
+                    "record_microphone": self.microphone.isChecked(),
                 }
             )
         except (ValueError, OSError) as exc:

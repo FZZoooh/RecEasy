@@ -49,7 +49,11 @@ class Controller(QObject):
         self.state = RecorderState()
         self.config_store = ConfigStore()
         config = self.config_store.get()
-        self.recorder = ScreenRecorder(fps=config.fps)
+        self.recorder = ScreenRecorder(
+            fps=config.fps,
+            record_system_audio=config.record_system_audio,
+            record_microphone=config.record_microphone,
+        )
         self.output_dir = config.output_dir
         self.commands = Commands()
         self.commands.select_requested.connect(self.select)
@@ -62,6 +66,9 @@ class Controller(QObject):
         self.recorder.stopped.connect(self._finished)
         self.recorder.failed.connect(self._failed)
         self.recorder.tracking_updated.connect(self._tracking_updated)
+        self.recorder.warning.connect(
+            lambda message: self.tray.showMessage("RecEasy 音频提示", message)
+        )
         self.overlay = self.settings_dialog = self.hotkeys = None
         self.recording_frame = None
         self.capture_transform: ScreenTransform | None = None
@@ -143,6 +150,8 @@ class Controller(QObject):
     def reload_config(self) -> None:
         config = self.config_store.get()
         self.recorder.fps, self.output_dir = config.fps, config.output_dir
+        self.recorder.record_system_audio = config.record_system_audio
+        self.recorder.record_microphone = config.record_microphone
         if self.hotkeys:
             self.hotkeys.stop()
         try:

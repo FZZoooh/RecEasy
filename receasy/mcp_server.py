@@ -95,6 +95,8 @@ def update_recorder_settings(
     stop_hotkey: str | None = None,
     output_dir: str | None = None,
     fps: int | None = None,
+    record_system_audio: bool | None = None,
+    record_microphone: bool | None = None,
 ) -> dict:
     """Update supplied settings and reload global hotkeys."""
     values = {
@@ -105,6 +107,8 @@ def update_recorder_settings(
             "stop_hotkey": stop_hotkey,
             "output_dir": output_dir,
             "fps": fps,
+            "record_system_audio": record_system_audio,
+            "record_microphone": record_microphone,
         }.items()
         if value is not None
     }

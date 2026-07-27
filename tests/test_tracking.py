@@ -1,35 +1,27 @@
+import cv2
 import numpy as np
 
-from receasy.tracking import TemplateTracker
+from receasy.tracking import GlobalSubjectTracker
 
 
-def _pattern() -> np.ndarray:
-    image = np.zeros((24, 30, 4), dtype=np.uint8)
-    image[:, :, 3] = 255
-    image[3:20, 4:9, :3] = (30, 180, 240)
-    image[13:18, 8:26, :3] = (220, 80, 40)
-    return image
+def test_csrt_tracker_is_available() -> None:
+    tracker = GlobalSubjectTracker._new_tracker()
+    assert tracker is not None
+    assert hasattr(cv2, "TrackerCSRT_create")
 
 
-def test_template_tracker_follows_moved_region() -> None:
-    template = _pattern()
-    search = np.zeros((100, 120, 4), dtype=np.uint8)
-    search[:, :, 3] = 255
-    search[44:68, 57:87] = template
-    tracker = TemplateTracker(template, left=20, top=20)
-    tracker.smoothing = 1.0
-    result = tracker.locate(search, search_left=0, search_top=0)
-    assert result.found
-    assert result.left == 57
-    assert result.top == 44
-    assert result.confidence > 0.9
+def test_foreground_extraction_returns_binary_mask() -> None:
+    image = np.full((80, 100, 3), 230, dtype=np.uint8)
+    cv2.circle(image, (50, 40), 22, (20, 80, 220), -1)
+    mask = GlobalSubjectTracker._extract_subject(image)
+    assert mask.shape == image.shape[:2]
+    assert set(np.unique(mask)).issubset({0, 255})
+    assert mask[40, 50] == 255
 
 
-def test_template_tracker_reports_missing_target() -> None:
-    template = _pattern()
-    search = np.zeros((80, 90, 4), dtype=np.uint8)
-    search[:, :, 3] = 255
-    tracker = TemplateTracker(template, left=12, top=14)
-    result = tracker.locate(search, search_left=0, search_top=0)
-    assert not result.found
-    assert (result.left, result.top) == (12, 14)
+def test_scaled_box_uses_virtual_desktop_origin() -> None:
+    from receasy.models import Region
+
+    desktop = {"left": -1920, "top": 0, "width": 3840, "height": 1080}
+    region = Region(-1720, 100, 400, 200)
+    assert GlobalSubjectTracker._scaled_box(region, desktop, 0.5) == (100, 50, 200, 100)

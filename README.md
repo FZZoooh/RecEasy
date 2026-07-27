@@ -6,10 +6,15 @@
 
 RecEasy is a lightweight, tray-based screen recorder designed for both people and AI agents. A user can start a recording with a global hotkey or the tray menu, while an agent can control the exact same workflow through CLI commands, MCP tools, or the included Skill.
 
+<p align="center">
+  <img src="docs/assets/receasy-demo.gif" alt="RecEasy recording workflow demo" width="760">
+</p>
+
 ## Highlights
 
 - Fullscreen, rectangle, and hand-drawn freeform recording
-- Visual target tracking with live confidence and lost-target feedback
+- Foreground-aware CSRT target tracking with full-screen reacquisition
+- System audio recording and optional microphone mixing
 - Draggable radial desktop controller plus a system tray menu
 - Visible, draggable recording boundaries excluded from the captured video
 - Automatic logical-to-physical DPI conversion for correctly aligned capture
@@ -42,7 +47,7 @@ The center shows recording time and acts as the drag handle. The small × hides 
 1. Choose a recording mode from the radial controller, tray, CLI, or MCP.
 2. Fullscreen starts immediately. Rectangle, freeform, and tracking modes ask the user to draw a region; press `Esc` to cancel.
 3. RecEasy prepares FFmpeg and capture first, then shows the red boundary when recording has genuinely started.
-4. Drag the recording handle to move the capture area. Tracking mode follows a tightly selected visual target and turns yellow when the target is lost.
+4. Drag the recording handle to move the capture area. Tracking mode extracts the foreground subject, follows it with CSRT, and searches the full desktop to reacquire it when temporarily lost.
 5. Stop from the configured hotkey, radial controller, tray, CLI, or MCP.
 6. Rename the MP4, keep its timestamp name, or move an unwanted recording to the Recycle Bin.
 
@@ -136,6 +141,8 @@ receasy-cli set-setting freeform_hotkey "Ctrl+Alt+F"
 receasy-cli set-setting stop_hotkey "Ctrl+Alt+S"
 receasy-cli set-setting output_dir "D:\Recordings"
 receasy-cli set-setting fps 60
+receasy-cli set-setting record_system_audio true
+receasy-cli set-setting record_microphone true
 ```
 
 Commands return JSON, which makes them convenient for scripts and agents.
@@ -201,14 +208,14 @@ The tray, CLI, and MCP layers share one recording implementation, so automation 
 
 ## Current limitations
 
-- The MVP records video only; system and microphone audio are not yet mixed in.
+- System audio is enabled by default. Microphone capture is optional and can be enabled in Settings or from the CLI/MCP interface.
+- Target tracking works best when the selected subject has a distinctive appearance and remains at least partly visible.
 - Standard MP4 video has a rectangular canvas. Freeform capture records the region's bounding box and masks pixels outside the drawn shape.
 - Per-monitor DPI conversion is automatic; selections spanning monitors with different DPI values still require broader hardware testing.
 - Only one selection or recording session can be active at a time.
 
 ## Roadmap
 
-- System audio and microphone capture
 - Pause and resume
 - Cursor and click visualization
 - Transparent WebM output for irregular regions
@@ -221,7 +228,7 @@ Issues, bug reports, documentation improvements, and pull requests are welcome. 
 
 ## License
 
-No license has been selected yet. Add a license before distributing or accepting external contributions.
+RecEasy is released under the [MIT License](LICENSE).
 
 ---
 

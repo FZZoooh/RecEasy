@@ -13,19 +13,29 @@ import numpy as np
 from platformdirs import user_videos_dir
 from PySide6.QtCore import QObject, Signal
 
+from .audio import AudioCapture, mux_audio
 from .models import Region
-from .tracking import TemplateTracker
+from .tracking import GlobalSubjectTracker, TrackingResult
 
 
 class ScreenRecorder(QObject):
     stopped = Signal(str)
     failed = Signal(str)
     tracking_updated = Signal(int, int, float, bool)
+    warning = Signal(str)
 
-    def __init__(self, fps: int = 30, output_dir: str | None = None) -> None:
+    def __init__(
+        self,
+        fps: int = 30,
+        output_dir: str | None = None,
+        record_system_audio: bool = True,
+        record_microphone: bool = False,
+    ) -> None:
         super().__init__()
         self.fps = fps
         self.output_dir = output_dir
+        self.record_system_audio = record_system_audio
+        self.record_microphone = record_microphone
         self._stop = threading.Event()
         self._ready = threading.Event()
         self._startup_error: str | None = None
@@ -33,6 +43,7 @@ class ScreenRecorder(QObject):
         self._region_lock = threading.Lock()
         self._region: Region | None = None
         self._tracking = False
+        self._subject_tracker: GlobalSubjectTracker | None = None
         self.output: Path | None = None
 
     @property
@@ -68,14 +79,20 @@ class ScreenRecorder(QObject):
     def set_tracking(self, enabled: bool) -> None:
         with self._region_lock:
             self._tracking = enabled
+        if self._subject_tracker:
+            self._subject_tracker.set_enabled(enabled)
 
     def update_region(self, region: Region) -> None:
         with self._region_lock:
             self._region = region
+        if self._subject_tracker:
+            self._subject_tracker.reposition(region)
 
     def _run(self, initial: Region) -> None:
         assert self.output
         width, height = initial.width // 2 * 2, initial.height // 2 * 2
+        audio_enabled = self.record_system_audio or self.record_microphone
+        video_path = self.output.with_suffix(".video.mp4") if audio_enabled else self.output
         command = [
             "ffmpeg",
             "-y",
@@ -96,9 +113,18 @@ class ScreenRecorder(QObject):
             "veryfast",
             "-pix_fmt",
             "yuv420p",
-            str(self.output),
+            str(video_path),
         ]
         process = None
+        audio = (
+            AudioCapture(
+                self.output.with_suffix(".audio"),
+                self.record_system_audio,
+                self.record_microphone,
+            )
+            if audio_enabled
+            else None
+        )
         try:
             creationflags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
             process = subprocess.Popen(
@@ -107,12 +133,11 @@ class ScreenRecorder(QObject):
                 stderr=subprocess.DEVNULL,
                 creationflags=creationflags,
             )
+            if audio:
+                audio.start()
             mask = self._mask(initial, width, height)
             interval = 1 / self.fps
-            frame_number = 0
             with mss.mss() as capture:
-                desktop = capture.monitors[0]
-                tracker: TemplateTracker | None = None
                 with self._region_lock:
                     tracking = self._tracking
                 if tracking:
@@ -126,7 +151,10 @@ class ScreenRecorder(QObject):
                             }
                         )
                     ).copy()
-                    tracker = TemplateTracker(template, initial.left, initial.top)
+                    self._subject_tracker = GlobalSubjectTracker(
+                        template, initial, self._on_tracking_result, self._stop
+                    )
+                    self._subject_tracker.start()
                 self._ready.set()
                 deadline = time.perf_counter()
                 while not self._stop.is_set():
@@ -135,76 +163,53 @@ class ScreenRecorder(QObject):
                         tracking = self._tracking
                         assert current is not None
                         left, top = current.left, current.top
-                    if tracking:
-                        frame, tracker = self._tracked_frame(
-                            capture, desktop, left, top, width, height, tracker, frame_number
-                        )
-                    else:
-                        frame = np.asarray(
-                            capture.grab(
-                                {"left": left, "top": top, "width": width, "height": height}
-                            )
-                        )
+                    frame = np.asarray(
+                        capture.grab({"left": left, "top": top, "width": width, "height": height})
+                    )
                     if mask is not None:
                         frame[~mask] = (0, 0, 0, 255)
                     assert process.stdin
                     process.stdin.write(frame.tobytes())
-                    frame_number += 1
                     deadline = max(deadline + interval, time.perf_counter())
                     self._stop.wait(max(0, deadline - time.perf_counter()))
+            audio_tracks = audio.stop() if audio else []
+            if self._subject_tracker:
+                self._subject_tracker.join()
+                self._subject_tracker = None
             assert process.stdin
             process.stdin.close()
             process.wait(timeout=15)
             if process.returncode:
                 raise RuntimeError(f"ffmpeg 退出码 {process.returncode}")
+            if audio:
+                try:
+                    mux_audio(video_path, self.output, audio_tracks)
+                except Exception as exc:
+                    video_path.replace(self.output)
+                    audio.errors.append(str(exc))
+                finally:
+                    audio.cleanup()
+                if audio.errors:
+                    self.warning.emit("；".join(audio.errors))
             self.stopped.emit(str(self.output))
         except Exception as exc:
+            if audio:
+                audio.stop()
+                audio.cleanup()
             self._startup_error = str(exc)
             self._ready.set()
             if process and process.poll() is None:
                 process.kill()
             self.failed.emit(str(exc))
 
-    def _tracked_frame(self, capture, desktop, left, top, width, height, tracker, frame_number):
-        if frame_number % 2:
-            frame = np.asarray(
-                capture.grab({"left": left, "top": top, "width": width, "height": height})
-            )
-            return frame, tracker
-        margin_x, margin_y = max(240, width), max(180, height)
-        search_left = max(desktop["left"], left - margin_x)
-        search_top = max(desktop["top"], top - margin_y)
-        search_right = min(desktop["left"] + desktop["width"], left + width + margin_x)
-        search_bottom = min(desktop["top"] + desktop["height"], top + height + margin_y)
-        search = np.asarray(
-            capture.grab(
-                {
-                    "left": search_left,
-                    "top": search_top,
-                    "width": search_right - search_left,
-                    "height": search_bottom - search_top,
-                }
-            )
-        )
-        if tracker is None:
-            x, y = left - search_left, top - search_top
-            template = search[y : y + height, x : x + width].copy()
-            tracker = TemplateTracker(template, left, top)
-        result = tracker.locate(search, search_left, search_top)
-        left, top = result.left, result.top
+    def _on_tracking_result(self, result: TrackingResult) -> None:
         with self._region_lock:
             if self._region:
-                dx, dy = left - self._region.left, top - self._region.top
-                self._region.left, self._region.top = left, top
+                dx, dy = result.left - self._region.left, result.top - self._region.top
+                self._region.left, self._region.top = result.left, result.top
                 if self._region.points:
                     self._region.points = [(x + dx, y + dy) for x, y in self._region.points]
-        self.tracking_updated.emit(left, top, result.confidence, result.found)
-        x, y = left - search_left, top - search_top
-        if x < 0 or y < 0 or x + width > search.shape[1] or y + height > search.shape[0]:
-            return np.asarray(
-                capture.grab({"left": left, "top": top, "width": width, "height": height})
-            ), tracker
-        return search[y : y + height, x : x + width].copy(), tracker
+        self.tracking_updated.emit(result.left, result.top, result.confidence, result.found)
 
     @staticmethod
     def _mask(region: Region, width: int, height: int) -> np.ndarray | None:
