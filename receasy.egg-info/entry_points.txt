@@ -1,4 +1,0 @@
-[console_scripts]
-receasy = receasy.app:main
-receasy-cli = receasy.cli:main
-receasy-mcp = receasy.mcp_server:main
