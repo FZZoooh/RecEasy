@@ -55,8 +55,10 @@ class Controller(QObject):
             fps=config.fps,
             record_system_audio=config.record_system_audio,
             record_microphone=config.record_microphone,
+            record_cursor=config.record_cursor,
         )
         self.output_dir = config.output_dir
+        self.notifications_enabled = config.notifications_enabled
         self.commands = Commands()
         self.commands.select_requested.connect(self.select)
         self.commands.stop_requested.connect(self.stop)
@@ -69,7 +71,7 @@ class Controller(QObject):
         self.recorder.failed.connect(self._failed)
         self.recorder.tracking_updated.connect(self._tracking_updated)
         self.recorder.warning.connect(
-            lambda message: self.tray.showMessage(tr(self.language, "audio_notice"), message)
+            lambda message: self._notify(tr(self.language, "audio_notice"), message)
         )
         self.overlay = self.settings_dialog = self.hotkeys = None
         self.recording_frame = None
@@ -142,6 +144,11 @@ class Controller(QObject):
         else:
             self.toolbar.hide()
 
+    def _notify(self, title: str, message: str) -> None:
+        """Show a tray notification unless the user disabled notifications."""
+        if self.notifications_enabled and hasattr(self, "tray"):
+            self.tray.showMessage(title, message)
+
     @staticmethod
     def _create_tray_icon() -> QIcon:
         pixmap = QPixmap(64, 64)
@@ -164,6 +171,8 @@ class Controller(QObject):
         self.recorder.fps, self.output_dir = config.fps, config.output_dir
         self.recorder.record_system_audio = config.record_system_audio
         self.recorder.record_microphone = config.record_microphone
+        self.recorder.record_cursor = config.record_cursor
+        self.notifications_enabled = config.notifications_enabled
         if self.hotkeys:
             self.hotkeys.stop()
         try:
@@ -181,7 +190,7 @@ class Controller(QObject):
             self.hotkeys.start()
         except Exception as exc:
             self.hotkeys = None
-            self.tray.showMessage(tr(self.language, "hotkey_error"), str(exc))
+            self._notify(tr(self.language, "hotkey_error"), str(exc))
 
     def show_settings(self) -> None:
         if self.settings_dialog and self.settings_dialog.isVisible():
@@ -234,7 +243,7 @@ class Controller(QObject):
             self.recording_frame = RecordingFrame(region, self.language)
             self.recording_frame.region_moved.connect(self._frame_moved)
             self.recording_frame.show()
-            self.tray.showMessage("RecEasy", tr(self.language, "recording_started"))
+            self._notify("RecEasy", tr(self.language, "recording_started"))
         except Exception as exc:
             self._failed(str(exc))
 
@@ -272,15 +281,15 @@ class Controller(QObject):
         result = dialog.exec()
         if result == SaveRecordingDialog.DISCARD:
             self.discard_last()
-            self.tray.showMessage("RecEasy", tr(self.language, "moved_to_trash"))
+            self._notify("RecEasy", tr(self.language, "moved_to_trash"))
             return
         if result == QDialog.Accepted and dialog.filename() != path.stem:
             try:
                 path = self.rename_last(dialog.filename())
             except (OSError, ValueError) as exc:
-                self.tray.showMessage(tr(self.language, "rename_error"), str(exc))
+                self._notify(tr(self.language, "rename_error"), str(exc))
         self.state.output = path
-        self.tray.showMessage("RecEasy", tr(self.language, "saved", path=path))
+        self._notify("RecEasy", tr(self.language, "saved", path=path))
 
     def discard_last(self) -> str:
         if self.state.recording:
@@ -318,7 +327,7 @@ class Controller(QObject):
         if self.recording_frame:
             self.recording_frame.close()
             self.recording_frame = None
-        self.tray.showMessage(tr(self.language, "app_error"), error)
+        self._notify(tr(self.language, "app_error"), error)
 
 
 class Handler(socketserver.StreamRequestHandler):

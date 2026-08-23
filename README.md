@@ -16,6 +16,7 @@ RecEasy is a lightweight, tray-based screen recorder designed for both people an
 - Fullscreen, rectangle, and hand-drawn freeform recording
 - Foreground-aware CSRT target tracking with full-screen reacquisition
 - System audio recording and optional microphone mixing
+- Optional system mouse cursor capture with the real pointer appearance
 - Draggable radial desktop controller plus a system tray menu
 - Visible, draggable recording boundaries excluded from the captured video
 - Automatic logical-to-physical DPI conversion for correctly aligned capture
@@ -102,6 +103,8 @@ Open **RecEasy tray icon → Settings** to configure:
 - Recording output directory
 - Frame rate: 15, 24, 30, or 60 FPS
 - System audio and microphone capture
+- Mouse cursor capture toggle
+- Tray notification toggle
 
 The default Windows locations are:
 
@@ -147,6 +150,8 @@ receasy-cli set-setting fps 60
 receasy-cli set-setting language en
 receasy-cli set-setting record_system_audio true
 receasy-cli set-setting record_microphone true
+receasy-cli set-setting record_cursor true
+receasy-cli set-setting notifications_enabled false
 ```
 
 Commands return JSON, which makes them convenient for scripts and agents.
@@ -215,13 +220,14 @@ The tray, CLI, and MCP layers share one recording implementation, so automation 
 - System audio is enabled by default. Microphone capture is optional and can be enabled in Settings or from the CLI/MCP interface.
 - Target tracking works best when the selected subject has a distinctive appearance and remains at least partly visible.
 - Standard MP4 video has a rectangular canvas. Freeform capture records the region's bounding box and masks pixels outside the drawn shape.
+- Mouse cursor capture is off by default and can be enabled in Settings or via CLI/MCP. It records the live system pointer; the cursor does not appear once it leaves the captured region.
 - Per-monitor DPI conversion is automatic; selections spanning monitors with different DPI values still require broader hardware testing.
 - Only one selection or recording session can be active at a time.
 
 ## Roadmap
 
 - Pause and resume
-- Cursor and click visualization
+- Mouse click visualization
 - Transparent WebM output for irregular regions
 - Packaged Windows installer and startup option
 - Automated tests across multi-monitor and mixed-DPI setups

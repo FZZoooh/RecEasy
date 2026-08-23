@@ -16,6 +16,7 @@ RecEasy 是一个轻量的 Windows 托盘录屏工具，同时面向普通用户
 - 支持全屏、矩形和手绘不规则区域录屏
 - 支持视觉目标追踪、置信度状态和目标丢失提示
 - 默认录制系统声音，可选混入麦克风
+- 可选录制系统鼠标指针，指针样式与系统一致
 - 可拖动的六分区圆形控制盘，并保留完整托盘菜单
 - 录制边框持续可见且可以拖动，同时从最终视频中排除
 - 自动将界面逻辑坐标转换为物理像素，适配 Windows DPI 缩放
@@ -102,6 +103,8 @@ uv run receasy
 - 录屏文件保存目录
 - 15、24、30 或 60 FPS
 - 系统声音与麦克风录制
+- 是否在录屏中显示鼠标指针
+- 是否显示托盘通知
 
 Windows 默认目录：
 
@@ -147,6 +150,8 @@ receasy-cli set-setting fps 60
 receasy-cli set-setting language en
 receasy-cli set-setting record_system_audio true
 receasy-cli set-setting record_microphone true
+receasy-cli set-setting record_cursor true
+receasy-cli set-setting notifications_enabled false
 ```
 
 命令返回 JSON，方便脚本解析，也方便智能体稳定调用。
@@ -216,13 +221,14 @@ MCP / Skill ───┘
 - 追踪模式会先从选择框中提取前景主体，使用 CSRT 连续追踪；目标短暂丢失时会在整个桌面范围重新搜索。
 - 目标外观越鲜明、在屏幕中保留的部分越多，重新捕获越稳定。
 - 标准 MP4 使用矩形画布；不规则录屏会使用手绘区域的包围盒，并遮盖形状外的像素。
+- 鼠标指针录制默认关闭，可在设置页或 CLI/MCP 中开启；录制的是系统当前指针样式，指针移出选区时不会出现在画面中。
 - 已自动适配单显示器和单屏内的 DPI；跨越不同 DPI 显示器的选区仍需要更多真机测试。
 - 同一时间只能存在一个选区或录制任务。
 
 ## 开发路线
 
 - 暂停和继续
-- 鼠标指针与点击效果
+- 鼠标点击效果高亮
 - 支持透明背景的不规则 WebM
 - Windows 安装包和开机启动
 - 多显示器与混合 DPI 自动化测试

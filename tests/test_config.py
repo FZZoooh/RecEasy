@@ -29,3 +29,35 @@ def test_invalid_fps_is_rejected() -> None:
     store = ConfigStore()
     with pytest.raises(ValueError, match="fps"):
         store.update({"fps": 25})
+
+
+def test_cursor_setting_round_trip(tmp_path: Path) -> None:
+    store = ConfigStore()
+    store.path = tmp_path / "config.json"
+    assert store.get().record_cursor is False
+    updated = store.update({"record_cursor": True})
+    assert updated.record_cursor is True
+    assert store.get().record_cursor is True
+
+
+def test_cursor_setting_rejects_non_bool(tmp_path: Path) -> None:
+    store = ConfigStore()
+    store.path = tmp_path / "config.json"
+    with pytest.raises(TypeError, match="record_cursor"):
+        store.update({"record_cursor": "yes"})
+
+
+def test_notifications_setting_round_trip(tmp_path: Path) -> None:
+    store = ConfigStore()
+    store.path = tmp_path / "config.json"
+    assert store.get().notifications_enabled is True
+    updated = store.update({"notifications_enabled": False})
+    assert updated.notifications_enabled is False
+    assert store.get().notifications_enabled is False
+
+
+def test_notifications_setting_rejects_non_bool(tmp_path: Path) -> None:
+    store = ConfigStore()
+    store.path = tmp_path / "config.json"
+    with pytest.raises(TypeError, match="notifications_enabled"):
+        store.update({"notifications_enabled": "off"})

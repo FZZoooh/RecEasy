@@ -35,6 +35,8 @@ def main() -> None:
             "fps",
             "record_system_audio",
             "record_microphone",
+            "record_cursor",
+            "notifications_enabled",
         ),
     )
     setting.add_argument("value")
@@ -50,7 +52,12 @@ def main() -> None:
         command = "set_settings"
         if args.key == "fps":
             value = int(args.value)
-        elif args.key in ("record_system_audio", "record_microphone"):
+        elif args.key in (
+            "record_system_audio",
+            "record_microphone",
+            "record_cursor",
+            "notifications_enabled",
+        ):
             value = args.value.lower() in ("1", "true", "yes", "on")
         else:
             value = args.value

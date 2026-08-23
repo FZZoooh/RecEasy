@@ -19,6 +19,8 @@ class AppConfig:
     fps: int = 30
     record_system_audio: bool = True
     record_microphone: bool = False
+    record_cursor: bool = False
+    notifications_enabled: bool = True
 
     def as_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -49,7 +51,7 @@ class ConfigStore:
         for key in ("rectangle_hotkey", "freeform_hotkey", "stop_hotkey"):
             if not str(current[key]).strip():
                 raise ValueError(f"{key} cannot be empty")
-        for key in ("record_system_audio", "record_microphone"):
+        for key in ("record_system_audio", "record_microphone", "record_cursor", "notifications_enabled"):
             if not isinstance(current[key], bool):
                 raise TypeError(f"{key} must be true or false")
         updated = AppConfig(**current)

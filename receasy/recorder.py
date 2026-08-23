@@ -14,6 +14,7 @@ from platformdirs import user_videos_dir
 from PySide6.QtCore import QObject, Signal
 
 from .audio import AudioCapture, mux_audio
+from .cursor import CursorOverlay
 from .models import Region
 from .tracking import GlobalSubjectTracker, TrackingResult
 
@@ -30,12 +31,14 @@ class ScreenRecorder(QObject):
         output_dir: str | None = None,
         record_system_audio: bool = True,
         record_microphone: bool = False,
+        record_cursor: bool = False,
     ) -> None:
         super().__init__()
         self.fps = fps
         self.output_dir = output_dir
         self.record_system_audio = record_system_audio
         self.record_microphone = record_microphone
+        self.record_cursor = record_cursor
         self._stop = threading.Event()
         self._ready = threading.Event()
         self._startup_error: str | None = None
@@ -135,6 +138,7 @@ class ScreenRecorder(QObject):
             )
             if audio:
                 audio.start()
+            cursor = CursorOverlay() if self.record_cursor else None
             mask = self._mask(initial, width, height)
             interval = 1 / self.fps
             with mss.mss() as capture:
@@ -166,6 +170,8 @@ class ScreenRecorder(QObject):
                     frame = np.asarray(
                         capture.grab({"left": left, "top": top, "width": width, "height": height})
                     )
+                    if cursor is not None and cursor.available:
+                        cursor.draw(frame, left, top)
                     if mask is not None:
                         frame[~mask] = (0, 0, 0, 255)
                     assert process.stdin

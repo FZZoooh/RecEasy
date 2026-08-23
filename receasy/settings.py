@@ -28,6 +28,10 @@ _TEXT = {
         "audio": "音频",
         "system": "录制系统声音",
         "microphone": "录制麦克风",
+        "video": "视频",
+        "cursor": "录制鼠标指针",
+        "notifications": "通知",
+        "notify": "显示托盘通知",
         "save": "保存",
         "cancel": "取消",
         "folder": "选择保存目录",
@@ -44,6 +48,10 @@ _TEXT = {
         "audio": "Audio",
         "system": "Record system audio",
         "microphone": "Record microphone",
+        "video": "Video",
+        "cursor": "Record mouse cursor",
+        "notifications": "Notifications",
+        "notify": "Show tray notifications",
         "save": "Save",
         "cancel": "Cancel",
         "folder": "Choose output folder",
@@ -93,6 +101,10 @@ class SettingsDialog(QDialog):
         self.system_audio.setChecked(config.record_system_audio)
         self.microphone = QCheckBox(labels["microphone"])
         self.microphone.setChecked(config.record_microphone)
+        self.cursor = QCheckBox(labels["cursor"])
+        self.cursor.setChecked(config.record_cursor)
+        self.notifications = QCheckBox(labels["notify"])
+        self.notifications.setChecked(config.notifications_enabled)
         form = QFormLayout()
         form.addRow("语言 / Language", self.language)
         form.addRow(labels["rectangle"], self.rectangle)
@@ -102,6 +114,8 @@ class SettingsDialog(QDialog):
         form.addRow(labels["fps"], self.fps)
         form.addRow(labels["audio"], self.system_audio)
         form.addRow("", self.microphone)
+        form.addRow(labels["video"], self.cursor)
+        form.addRow(labels["notifications"], self.notifications)
         save, cancel = QPushButton(labels["save"]), QPushButton(labels["cancel"])
         save.clicked.connect(self._save)
         cancel.clicked.connect(self.reject)
@@ -130,6 +144,8 @@ class SettingsDialog(QDialog):
                     "fps": int(self.fps.currentText()),
                     "record_system_audio": self.system_audio.isChecked(),
                     "record_microphone": self.microphone.isChecked(),
+                    "record_cursor": self.cursor.isChecked(),
+                    "notifications_enabled": self.notifications.isChecked(),
                 }
             )
         except (ValueError, TypeError, OSError) as exc:
