@@ -164,7 +164,10 @@ def _render_cursor(
                 return None
             previous = gdi32.SelectObject(mem_dc, dib)
             gdi32.PatBlt(mem_dc, 0, 0, width, height, BLACKNESS)
-            user32.DrawIconEx(mem_dc, -hotspot_x, -hotspot_y, hcursor, 0, 0, 0, None, DI_NORMAL)
+            # Draw the cursor at its natural position so the full bitmap is kept.
+            # The hotspot is stored and applied when compositing, so nothing is
+            # clipped (drawing at -hotspot would cut off parts of the cursor).
+            user32.DrawIconEx(mem_dc, 0, 0, hcursor, 0, 0, 0, None, DI_NORMAL)
             gdi32.SelectObject(mem_dc, previous)
             buffer = (ctypes.c_uint8 * (width * height * 4)).from_address(bits.value)
             image = np.frombuffer(buffer, dtype=np.uint8).reshape(height, width, 4).copy()

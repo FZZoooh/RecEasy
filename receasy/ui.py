@@ -14,6 +14,7 @@ from PySide6.QtGui import (
     QPainterPath,
     QPainterPathStroker,
     QPen,
+    QPolygon,
     QRegion,
 )
 from PySide6.QtWidgets import QWidget
@@ -46,6 +47,9 @@ class MiniToolbar(QWidget):
     SIZE = 184
     CENTER_RADIUS = 43
     OUTER_RADIUS = 88
+    # The close button sits at (158, 26) with radius 12, detached from the disc.
+    CLOSE_POSITION = QPointF(158, 26)
+    CLOSE_RADIUS = 13
 
     def __init__(self, language: str = "zh_CN") -> None:
         super().__init__()
@@ -59,10 +63,36 @@ class MiniToolbar(QWidget):
         self._seconds = 0
         self.setFixedSize(self.SIZE, self.SIZE)
         self.setWindowFlags(Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool)
-        self.setAttribute(Qt.WA_TranslucentBackground)
         self.setMouseTracking(True)
         self.timer = QTimer(self)
         self.timer.timeout.connect(self._tick)
+        self._apply_circular_mask()
+
+    @staticmethod
+    def _circle_polygon(center: QPointF, radius: float, steps: int) -> QPolygon:
+        polygon = QPolygon()
+        for index in range(steps):
+            angle = 2 * math.pi * index / steps
+            polygon.append(
+                QPoint(
+                    round(center.x() + math.cos(angle) * radius),
+                    round(center.y() + math.sin(angle) * radius),
+                )
+            )
+        return polygon
+
+    def _apply_circular_mask(self) -> None:
+        """Clip the window to the disc and its close button.
+
+        A translucent (layered) window silently breaks SetWindowDisplayAffinity,
+        so the helper windows would show up in recordings. Using a mask instead
+        keeps the round look while staying a plain window that Windows can
+        exclude from screen capture.
+        """
+        center = QPointF(self.width() / 2, self.height() / 2)
+        disc = QRegion(self._circle_polygon(center, self.OUTER_RADIUS + 3, 64))
+        close = QRegion(self._circle_polygon(self.CLOSE_POSITION, self.CLOSE_RADIUS, 32))
+        self.setMask(disc.united(close))
 
     def showEvent(self, event) -> None:
         super().showEvent(event)
@@ -297,9 +327,17 @@ class RecordingFrame(QWidget):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.Antialiasing)
         color = QColor("#FF4D67" if self._tracking_found else "#F5B942")
-        painter.setPen(QPen(color, 3))
+        path = self._local_path()
+        # Draw the border only OUTSIDE the recorded region: the video contains
+        # exactly the region rect, so no border pixel can ever end up in it.
+        outside = QPainterPath()
+        outside.addRect(self.rect())
+        painter.save()
+        painter.setClipPath(outside.subtracted(path))
+        painter.setPen(QPen(color, 6))
         painter.setBrush(Qt.NoBrush)
-        painter.drawPath(self._local_path())
+        painter.drawPath(path)
+        painter.restore()
         painter.setPen(Qt.NoPen)
         painter.setBrush(color)
         painter.drawRoundedRect(self.PADDING, 2, 86, 24, 7, 7)
